@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
-import { parseEvents, runTrigger } from '../run-task/lib/trigger.js';
+import { checkTriggerUrl, parseEvents, runTrigger } from '../run-task/lib/trigger.js';
 import { closedPort, runAction, sendEvents, sendJson, startTrigger } from './helpers.js';
 
 const started = ['started', { execution_id: 'run-1' }];
@@ -116,6 +116,7 @@ test('bad settings fail before anything is sent', async (t) => {
     [{ 'trigger-url': '' }, /not a URL/],
     [{ 'trigger-url': 'http://api.qbash.com/run_qbash/entrypoints/1' }, /https/],
     [{ 'trigger-url': 'https://app.qbash.com/tasks/1' }, /not a trigger/],
+    [{ 'trigger-url': 'https://example.com/run_qbash/entrypoints/1', 'api-token': 't' }, /example\.com, which is not a qbash address/],
     [{ inputs: '{"a": ' }, /not valid JSON/],
     [{ inputs: '[1]' }, /JSON object/],
     [{ 'api-token': 'a', 'webhook-secret': 'b' }, /leave the other out/],
@@ -129,6 +130,26 @@ test('bad settings fail before anything is sent', async (t) => {
     assert.equal(run.outputs.status, 'error');
   }
   assert.equal(trigger.requests.length, 0);
+});
+
+test('only qbash addresses are accepted', () => {
+  const path = '/run_qbash/entrypoints/1';
+  for (const origin of ['https://api.qbash.com', 'https://API.QBASH.COM', 'https://api.aisle.sh', 'https://api-staging.aisle.sh', 'http://localhost:4000']) {
+    assert.equal(checkTriggerUrl(origin + path), new URL(origin + path).href);
+  }
+  for (const origin of [
+    'https://qbash.com.evil.com',
+    'https://evilqbash.com',
+    'https://api-qbash.com',
+    'https://qbash.co',
+    'https://api.qbash.com@evil.com',
+    'https://evil.com#.qbash.com',
+    'https://evil.com\\.qbash.com',
+    'https://localhost.evil.com',
+    'https://qbаsh.com', // Cyrillic а
+  ]) {
+    assert.throws(() => checkTriggerUrl(origin + path), /not a qbash address/, origin);
+  }
 });
 
 test('github context: push, with inputs taking priority', async (t) => {

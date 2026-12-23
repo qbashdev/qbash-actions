@@ -11,6 +11,10 @@ const RETRY_DELAYS_MS = [5_000, 10_000, 20_000, 30_000];
 // so it isn't retried: that could do the Task's work twice.
 const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']);
 
+// The token and inputs are only ever sent here, so a mistyped or changed
+// trigger-url can't hand them to someone else's server.
+const QBASH_HOST = /^([a-z0-9-]+\.)*(qbash\.com|aisle\.sh)$/;
+
 export function checkTriggerUrl(value) {
   let url;
   try {
@@ -21,6 +25,9 @@ export function checkTriggerUrl(value) {
 
   const local = ['localhost', '127.0.0.1'].includes(url.hostname);
   if (url.protocol !== 'https:' && !local) throw new ActionError('trigger-url must start with https://.');
+  if (!local && !QBASH_HOST.test(url.hostname)) {
+    throw new ActionError(`trigger-url points to ${url.hostname}, which is not a qbash address. Nothing was sent.`);
+  }
   if (!/^\/run_(qbash|aisle)\/entrypoints\/[^/]+$/.test(url.pathname)) {
     throw new ActionError(
       'trigger-url is not a trigger. Copy the URL of the API or Webhook trigger from Settings, then Triggers in the Task. ' +

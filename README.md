@@ -85,7 +85,7 @@ jobs:
 
 | Input | Default | |
 | --- | --- | --- |
-| `trigger-url` | required | The URL of the Task's API or Webhook trigger. |
+| `trigger-url` | required | The URL of the Task's API or Webhook trigger. Only qbash addresses are accepted, so a wrong URL can't send your token elsewhere. |
 | `api-token` | | For an API trigger, the value of a Secret selected under **API tokens**. |
 | `webhook-secret` | | For a Webhook trigger, the value of the Secret that signs requests. |
 | `inputs` | `{}` | The Task's inputs, as a JSON object. |

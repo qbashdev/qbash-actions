@@ -43,3 +43,4 @@ The action calls `POST /run_qbash/entrypoints/:id`. These would break it if they
 - API triggers: the bearer token, the `X-QBash-Stream` header, and the `started`, `log`, `result` and `error` events
 - Webhook triggers: the `X-Webhook-Timestamp` and `X-Webhook-Signature` headers, and the `202` reply with `entrypoint_run_id`
 - `429` meaning that no run was started
+- Trigger URLs on `qbash.com` or `aisle.sh`. A new domain has to be added to `QBASH_HOST` in `trigger.js` and released first.
