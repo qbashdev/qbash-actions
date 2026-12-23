@@ -1,0 +1,62 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+
+  # Runs the action from action.yml as a workflow would, against a fake trigger.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Start a fake trigger
+        run: |
+          node test/fake-trigger.js &
+          curl --silent --output /dev/null --retry 10 --retry-connrefused --retry-delay 1 --data '{}' http://127.0.0.1:8787
+
+      - name: Run a Task
+        id: ok
+        uses: ./run-task
+        with:
+          trigger-url: http://127.0.0.1:8787/run_qbash/entrypoints/test
+          api-token: test-token
+          inputs: '{"company": "Acme"}'
+          show-output: true
+
+      - name: Run a Task that fails
+        id: fails
+        continue-on-error: true
+        uses: ./run-task
+        with:
+          trigger-url: http://127.0.0.1:8787/run_qbash/entrypoints/test
+          api-token: wrong
+
+      - name: Check the outputs
+        env:
+          OK: ${{ toJSON(steps.ok.outputs) }}
+          FAILS: ${{ toJSON(steps.fails.outputs) }}
+          FAILS_OUTCOME: ${{ steps.fails.outcome }}
+        run: |
+          jq -e '.status == "success" and (.result | fromjson | .company == "Acme" and .repository == env.GITHUB_REPOSITORY)' <<< "$OK"
+          jq -e '.status == "error" and .error == "Wrong token"' <<< "$FAILS"
+          test "$FAILS_OUTCOME" = failure

@@ -1,0 +1,48 @@
+name: Run a qbash Task
+description: Start a qbash Task from a GitHub workflow, wait for its result and use it in later steps.
+author: Isle of Code Inc
+
+branding:
+  icon: play
+  color: green
+
+inputs:
+  trigger-url:
+    description: The URL of the Task's API or Webhook trigger, from Settings, then Triggers in the Task.
+    required: true
+  api-token:
+    description: For an API trigger, the value of a Secret selected under API tokens. The step waits for the Task to finish.
+    required: false
+  webhook-secret:
+    description: For a Webhook trigger, the value of the Secret that signs requests. The step ends once qbash accepts the request.
+    required: false
+  inputs:
+    description: The Task's inputs, as a JSON object.
+    required: false
+    default: '{}'
+  github-context:
+    description: Also send details of this workflow run, such as repository, sha and pr_number. Values in inputs take priority.
+    required: false
+    default: 'true'
+  timeout-minutes:
+    description: How long to wait for the Task. When it passes, the step fails and the Task keeps running in qbash.
+    required: false
+    default: '15'
+  show-output:
+    description: Print the Task's log lines in the workflow log and its result in the job summary. Both are public in a public repository.
+    required: false
+    default: 'false'
+
+outputs:
+  status:
+    description: success or error from an API trigger, accepted from a Webhook trigger.
+  result:
+    description: The value the Task passed to qbash.output(). Text is returned as it is, anything else as JSON.
+  error:
+    description: Why the step failed.
+  run-id:
+    description: The id of the run in qbash.
+
+runs:
+  using: node24
+  main: main.js
